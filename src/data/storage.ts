@@ -20,4 +20,5 @@ export const STORAGE_KEYS = {
 export const storage = {
   get: (key: string) => AsyncStorage.getItem(key),
   set: (key: string, value: string) => AsyncStorage.setItem(key, value),
+  remove: (keys: string[]) => AsyncStorage.multiRemove(keys),
 };

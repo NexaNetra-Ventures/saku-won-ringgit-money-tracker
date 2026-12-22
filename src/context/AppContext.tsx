@@ -5,7 +5,6 @@ import { toDateStr, applySystemTheme } from '../theme';
 import { DEFAULT_CATEGORIES, migrateCategory } from '../categories';
 import { STORAGE_KEYS, storage } from '../data/storage';
 import { toast } from '../utils/toast';
-import { getSheetConfig, saveToSheet, type Snapshot } from '../data/sheetSync';
 
 const INITIAL_CATEGORIES: BudgetCategory[] = DEFAULT_CATEGORIES;
 
@@ -50,14 +49,7 @@ const DEMO_SCHEDULES: Schedule[] = [
   },
 ];
 
-export type SheetStatus = { state: 'off' | 'idle' | 'saving' | 'saved' | 'error'; at?: string; message?: string };
-const SHEET_LAST_KEY = 'saku_sheet_last';
-
 interface AppContextType {
-  /** Google Sheet (Excel online) connection: off = not set up, saved = last successful save time. */
-  sheetStatus: SheetStatus;
-  syncSheetNow: () => Promise<void>;
-  refreshSheetConfig: () => Promise<void>;
   exchangeRate: number;
   setExchangeRate: (rate: number) => void;
   rateUpdatedAt: string | null;
@@ -109,7 +101,6 @@ interface AppContextType {
   loadDemoData: () => void;
   clearDemoData: () => void;
   isDemoData: boolean;
-  restoreSnapshot: (snapshot: Snapshot) => void;
   /** Currency "system" the whole app is showing (KRW or MYR). */
   system: Currency;
   setSystem: (c: Currency) => void;
@@ -132,7 +123,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [schedules, setSchedules] = useState<Schedule[]>([]);
   const [budgets, setBudgets] = useState<Budget[]>([]);
   const [loaded, setLoaded] = useState(false);
-  const [sheetStatus, setSheetStatus] = useState<SheetStatus>({ state: 'off' });
   const [goals, setGoals] = useState<SavingsGoal[]>(INITIAL_GOALS);
   const [records, setRecords] = useState<BorrowRecord[]>(INITIAL_BORROW_RECORDS);
   const [categories, setCategories] = useState<BudgetCategory[]>(INITIAL_CATEGORIES);
@@ -173,56 +163,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setIsDemoData(false);
   };
 
-  const restoreSnapshot = (snapshot: Snapshot) => {
-    const read = <T,>(key: string, fallback: T): T => {
-      if (!snapshot[key]) return fallback;
-      try { return JSON.parse(snapshot[key]) as T; } catch { return fallback; }
-    };
-    setExchangeRateState(Number(snapshot[STORAGE_KEYS.rate]) || 3.32);
-    setAccounts(read(STORAGE_KEYS.accounts, []));
-    setExpenses(read(STORAGE_KEYS.expenses, []));
-    setGoals(read(STORAGE_KEYS.goals, []));
-    setRecords(read(STORAGE_KEYS.records, []));
-    setCategories(read(STORAGE_KEYS.categories, INITIAL_CATEGORIES));
-    setSchedules(read(STORAGE_KEYS.schedules, []));
-    setBudgets(read(STORAGE_KEYS.budgets, []));
-    setIsDemoData(snapshot[STORAGE_KEYS.demoMode] === 'true');
-  };
-
-  const refreshSheetConfig = async () => {
-    const c = await getSheetConfig();
-    if (!c.url || !c.secret) { setSheetStatus({ state: 'off' }); return; }
-    const last = await storage.get(SHEET_LAST_KEY);
-    setSheetStatus(prev => (prev.state === 'saving' ? prev : last ? { state: 'saved', at: last } : { state: 'idle' }));
-  };
-
-  const syncSheetNow = async () => {
-    setSheetStatus(prev => ({ ...prev, state: 'saving' }));
-    try {
-      const r = await saveToSheet();
-      const at = r.savedAt ?? new Date().toISOString();
-      await storage.set(SHEET_LAST_KEY, at);
-      setSheetStatus({ state: 'saved', at });
-    } catch (e) {
-      setSheetStatus({ state: 'error', message: e instanceof Error ? e.message : 'Sync failed' });
-      throw e;
-    }
-  };
-
-  useEffect(() => { refreshSheetConfig(); }, []);
-
-  // Auto-save to the sheet a few seconds after any change (never on first load, never for test data).
-  const skipFirstSync = useRef(true);
-  useEffect(() => {
-    if (!loaded) return;
-    if (skipFirstSync.current) { skipFirstSync.current = false; return; }
-    if (isDemoData) return;
-    const t = setTimeout(async () => {
-      const c = await getSheetConfig();
-      if (c.url && c.secret) syncSheetNow().catch(e => toast(`Excel sync failed: ${e instanceof Error ? e.message : 'try again'}`, 'error'));
-    }, 4000);
-    return () => clearTimeout(t);
-  }, [accounts, expenses, goals, records, categories, schedules, budgets, exchangeRate, loaded]);
+  // Google Sheets sync was removed (2026-12-22): clear its old address, key and timestamp from this device once.
+  useEffect(() => { storage.remove(['saku_sheet_url', 'saku_sheet_secret', 'saku_sheet_last']).catch(() => {}); }, []);
 
   // silent: background refresh on app start, no toasts (the user didn't ask for it)
   const fetchRate = async (silent: boolean) => {
@@ -681,7 +623,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     handleUpdateSchedule: tell(handleUpdateSchedule, 'Scheduled entry updated'),
     handleDeleteSchedule: tell(handleDeleteSchedule, 'Scheduled entry deleted'),
     handleImportTransactions: tell(handleImportTransactions, n => (n ? `Imported ${plural(n, 'new entry', 'new entries')}` : 'Nothing new to import')),
-    restoreSnapshot: tell(restoreSnapshot, 'Data loaded from the sheet'),
   };
 
   return (
@@ -699,7 +640,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       handleAddGoal: T_.handleAddGoal, handleAddContribution: T_.handleAddContribution, handleDeleteGoal: T_.handleDeleteGoal,
       handleAddBorrowRecord: T_.handleAddBorrowRecord, handleRecordRepayment: T_.handleRecordRepayment, handleRecordCollection: T_.handleRecordCollection,
       handleUpdateAccountNo: T_.handleUpdateAccountNo, handleUpdateAccount: T_.handleUpdateAccount, handleUseCalculatedAmount,
-      handleImportTransactions: T_.handleImportTransactions, handleTransfer: T_.handleTransfer, loadDemoData: T_.loadDemoData, clearDemoData: T_.clearDemoData, isDemoData, restoreSnapshot: T_.restoreSnapshot, sheetStatus, syncSheetNow, refreshSheetConfig,
+      handleImportTransactions: T_.handleImportTransactions, handleTransfer: T_.handleTransfer, loadDemoData: T_.loadDemoData, clearDemoData: T_.clearDemoData, isDemoData,
       budgets, handleAddBudget: T_.handleAddBudget, handleUpdateBudget: T_.handleUpdateBudget, handleDeleteBudget: T_.handleDeleteBudget,
       schedules, handleAddSchedule: T_.handleAddSchedule, handleUpdateSchedule: T_.handleUpdateSchedule, handleDeleteSchedule: T_.handleDeleteSchedule,
       system, setSystem, systemAccounts,
