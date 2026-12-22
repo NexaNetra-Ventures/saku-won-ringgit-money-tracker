@@ -14,14 +14,14 @@
     },
     "ios": {
       "supportsTablet": false,
-      "bundleIdentifier": "com.bolehbudget.app"
+      "bundleIdentifier": "com.wonringgit.app"
     },
     "android": {
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#15803d"
       },
-      "package": "com.bolehbudget.app",
+      "package": "com.wonringgit.app",
       "permissions": []
     },
     "web": {
