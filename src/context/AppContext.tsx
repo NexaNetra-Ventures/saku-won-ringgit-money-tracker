@@ -224,7 +224,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     return () => clearTimeout(t);
   }, [accounts, expenses, goals, records, categories, schedules, budgets, exchangeRate, loaded]);
 
-  const fetchLiveRate = async () => {
+  // silent: background refresh on app start, no toasts (the user didn't ask for it)
+  const fetchRate = async (silent: boolean) => {
     if (rateLoading) return;
     setRateLoading(true);
     try {
@@ -236,16 +237,19 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         const ts = new Date().toLocaleTimeString('en-MY', { hour: '2-digit', minute: '2-digit', hour12: true });
         setRateUpdatedAt(ts);
         await storage.set(STORAGE_KEYS.rateUpdatedAt, ts);
-        toast(`Live rate updated: 1 MYR = ${live} KRW`);
+        await storage.set(STORAGE_KEYS.rateFetchedAt, String(Date.now()));
+        if (!silent) toast(`Live rate updated: 1 MYR = ${live} KRW`);
       } else {
-        toast('Could not get the live rate - keeping the saved one', 'error');
+        if (!silent) toast('Could not get the live rate - keeping the saved one', 'error');
       }
     } catch {
-      toast('No internet - keeping the saved exchange rate', 'error');
+      if (!silent) toast('No internet - keeping the saved exchange rate', 'error');
     } finally {
       setRateLoading(false);
     }
   };
+  /** Refresh button: same fetch, with a toast either way. */
+  const fetchLiveRate = () => fetchRate(false);
 
   // Load all data from AsyncStorage on mount
   useEffect(() => {
@@ -296,8 +300,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         console.error('Failed to load data', e);
       }
       setLoaded(true);
-      // Fetch live rate after local data is ready
-      fetchLiveRate();
+      // Fetch the live rate after local data is ready, unless we already did in the last hour.
+      // The free API only updates once a day; this keeps us well inside its rate limits.
+      const lastFetch = Number(await storage.get(STORAGE_KEYS.rateFetchedAt)) || 0;
+      if (Date.now() - lastFetch > 60 * 60 * 1000) fetchRate(true);
     };
     loadData();
   }, []);

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { View, Text, ScrollView, Modal, TextInput, TouchableOpacity } from 'react-native';
+import { View, Text, ScrollView, Modal, TextInput, TouchableOpacity, Image } from 'react-native';
 import { useRouter } from 'expo-router';
 import {
   LayoutGrid, BookOpen, CalendarClock, CalendarDays, TrendingDown, ArrowLeftRight, Tag, CreditCard, Target, HandCoins, ChevronRight, GraduationCap, Trash2, Sheet, CloudUpload, CloudDownload,
@@ -162,9 +162,7 @@ export default function MoreScreen() {
 
           <Section title="About">
             <View style={{ flexDirection: 'row', gap: 12, padding: 16 }}>
-              <View style={{ width: 40, height: 40, borderRadius: 8, backgroundColor: T.brand, alignItems: 'center', justifyContent: 'center' }}>
-                <GraduationCap size={20} color={T.white} />
-              </View>
+              <Image source={require('../../../assets/icon.png')} accessibilityLabel="Saku logo" style={{ width: 40, height: 40, borderRadius: 10 }} />
               <View style={{ flex: 1 }}>
                 <Text style={{ fontSize: 15, fontWeight: '800', color: T.ink }}>Saku · v2.0</Text>
                 <Text style={{ fontSize: 12, color: T.brandMid, fontWeight: '700', marginTop: 2 }}>Track Every Won &amp; Ringgit.</Text>

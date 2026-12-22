@@ -9,6 +9,7 @@ export const STORAGE_KEYS = {
   categories: 'saku_categories',
   categoryVersion: 'saku_cat_version',
   rateUpdatedAt: 'saku_rate_updated',
+  rateFetchedAt: 'saku_rate_fetched_at', // ms timestamp of the last successful live-rate fetch
   system: 'saku_system',
   scope: 'saku_scope',
   schedules: 'saku_schedules',

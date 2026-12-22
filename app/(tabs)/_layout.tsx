@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Tabs, useRouter } from 'expo-router';
 import type { BottomTabBarProps } from '@react-navigation/bottom-tabs';
-import { View, Text, TouchableOpacity } from 'react-native';
+import { View, Text, TouchableOpacity, Image } from 'react-native';
 import { LayoutDashboard, CreditCard, BarChart2, Plus, LayoutGrid, BookOpen, Landmark, Wallet, Coins, CalendarClock } from 'lucide-react-native';
 import { useAppContext } from '@/src/context/AppContext';
 import { T, useIsWide, money } from '@/src/theme';
@@ -59,9 +59,7 @@ function SideNav({ state }: BottomTabBarProps) {
   return (
     <View style={{ width: 240, backgroundColor: T.white, borderRightWidth: 1, borderRightColor: T.line, paddingVertical: 20, paddingHorizontal: 14 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 6, marginBottom: 20 }}>
-        <View style={{ width: 34, height: 34, borderRadius: 10, backgroundColor: T.brand, alignItems: 'center', justifyContent: 'center' }}>
-          <Wallet size={18} color={T.white} />
-        </View>
+        <Image source={require('../../assets/icon.png')} accessibilityLabel="Saku logo" style={{ width: 34, height: 34, borderRadius: 10 }} />
         <View>
           <Text style={{ fontSize: 18, fontWeight: '800', color: T.ink }}>Saku</Text>
           <Text style={{ fontSize: 9, color: T.muted, marginTop: 1 }}>Track Every Won &amp; Ringgit.</Text>
@@ -156,8 +154,11 @@ export default function TabLayout() {
           title: '',
           tabBarLabel: () => null,
           tabBarIcon: () => null,
+          // The tab slot is as wide as the other tabs; centre the round button inside it.
           tabBarButton: () => (
-            <CenterButton onPress={() => setEntryOpen(true)} />
+            <View style={{ flex: 1, alignItems: 'center' }}>
+              <CenterButton onPress={() => setEntryOpen(true)} />
+            </View>
           ),
         }}
       />

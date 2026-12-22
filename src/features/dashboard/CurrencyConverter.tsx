@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { View, Text, TouchableOpacity, TextInput } from 'react-native';
+import { View, Text, TouchableOpacity, TextInput, Linking } from 'react-native';
 import { ArrowUpDown, RefreshCw, Calculator } from 'lucide-react-native';
 import { useAppContext } from '@/src/context/AppContext';
 import { T } from '@/src/theme';
@@ -61,7 +61,7 @@ export default function CurrencyConverter({ exchangeRate, onUseCalculatedAmount 
   return (
     <Section
       title="Ringgit ↔ Won Converter"
-      subtitle={rateUpdatedAt ? `Updated ${rateUpdatedAt} · ExchangeRate-API` : 'ExchangeRate-API'}
+      subtitle={rateUpdatedAt ? `Updated ${rateUpdatedAt}` : 'Live rate, updated daily'}
       right={
         <TouchableOpacity onPress={fetchLiveRate} disabled={rateLoading} accessibilityLabel="Refresh rate" style={{ padding: 6, borderRadius: 6, backgroundColor: T.line2 }}>
           <RefreshCw size={15} color={rateLoading ? T.faint : T.brand} />
@@ -88,6 +88,14 @@ export default function CurrencyConverter({ exchangeRate, onUseCalculatedAmount 
             }}
           />
         )}
+        {/* Required attribution for the free ExchangeRate-API open endpoint */}
+        <Text
+          onPress={() => Linking.openURL('https://www.exchangerate-api.com')}
+          accessibilityRole="link"
+          style={{ fontSize: 11, color: T.muted, textAlign: 'center', textDecorationLine: 'underline' }}
+        >
+          Rates By Exchange Rate API
+        </Text>
       </View>
     </Section>
   );
