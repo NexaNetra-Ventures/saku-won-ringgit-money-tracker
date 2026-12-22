@@ -1,0 +1,16 @@
+# Builds the Android app bundle (.aab) for Google Play.
+# Run it by hand when you're ready to release, so every push to main doesn't use a build:
+#   npx eas-cli@latest workflow:run create-production-builds.yml
+# (or press "Run" for this workflow on expo.dev)
+name: Create production builds
+
+on:
+  workflow_dispatch: {}
+
+jobs:
+  build_android:
+    name: Build Android
+    type: build
+    params:
+      platform: android
+      profile: production
